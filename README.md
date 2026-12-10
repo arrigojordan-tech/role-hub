@@ -12,8 +12,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | 2 | Sources + Discover | done |
 | 3 | Scoring | done |
 | 4 | Check a role, To apply, Pipeline | done |
-| 5 | Gmail: Inbox, Send, Follow-ups | next |
-| 6 | Contacts | |
+| 5 | Gmail: Inbox, Send, Follow-ups | done |
+| 6 | Contacts | next |
 | 7 | Tailor | |
 | 8 | Autopilot | |
 
@@ -22,6 +22,7 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 1. **Supabase project.** In the SQL editor run, in order:
    - `supabase/migrations/20261210000001_init.sql`
    - `supabase/migrations/20261210000002_sources.sql`
+   - `supabase/migrations/20261210000003_gmail.sql`
    - `supabase/seed.sql`
    - `supabase/seed_companies.sql` (62 target companies, 31 with a resolved Greenhouse/Lever/Ashby board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
@@ -76,7 +77,38 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
   changes and notes. *Log contact* records a touch made outside Role Hub.
 - Research costs more than scoring: roughly $0.10–0.30 per check, depending on how many pages it reads.
 
-Scripts: `npm test` (classifier, feed parser, scoring rules, funnel and input detection), `npm run resolve:companies` (regenerates `seed_companies.sql`),
+## Gmail: Inbox, Send email, Follow-ups
+
+**Setup (once).** In Google Cloud Console, in the same project as the Google sign-in client:
+1. APIs & Services → Library → enable the **Gmail API**.
+2. OAuth consent screen → add the scopes `gmail.readonly` and `gmail.send`, and add your Google address as a test user.
+   While the app is in *Testing*, Google expires the Gmail grant after 7 days (Settings then shows *Reconnect*).
+   To avoid that, set the publishing status to *In production*; for one user it can stay unverified (Google shows a
+   warning screen you click through).
+3. Credentials → your OAuth client → add `https://<your-domain>/api/gmail/callback` (and
+   `http://localhost:3000/api/gmail/callback`) as an authorised redirect URI.
+4. Set `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) in Vercel, then Settings → Gmail → **Connect Gmail**.
+
+**What it can do.** Role Hub asks for read and send only: it cannot delete, label or change mail. The refresh token
+is encrypted (AES-256-GCM) and stored in `gmail_accounts`, which the browser cannot read.
+
+**Sync** (`src/lib/gmail/sync.ts`) runs daily (`/api/cron/gmail`, 06:00 UTC), from Inbox → *Sync Gmail*, and in the
+background every 5 minutes while the app is open. Gmail is searched only for mail from applicant-tracking systems,
+your contacts and pipeline company names, and a thread is stored only if it matches: a contact on a role, someone at a
+pipeline company's domain, an ATS email naming a pipeline company, or a known contact or person writing about a role
+at a pipeline company. Newsletters are skipped. Everything else in the mailbox is never saved. A human reply to an
+*Applied* role moves it to *Replied*; ATS confirmations don't count as replies and don't trigger the toast.
+
+**Sending.** Claude drafts outreach, follow-ups, replies, intro requests and thank-yous; you can also write your own.
+Nothing is sent until you press *Review and send*, read the exact email, and press *Approve and send*. Approval
+covers that exact text: if the draft changes afterwards (another tab, a rewrite), sending is refused and you review
+again. In the database, editing an approved draft clears the approval, a sending or sent draft can't be edited, and
+the browser can never mark a draft sent. Sending happens server-side only, once per approval. Autopilot never sends.
+
+**Follow-ups** are due 7 days after your last contact (an application, an email, or a contact you logged) with no reply
+since. Each has *Draft follow-up* (in the same thread when there is one), *Snooze*, *They replied* and *I followed up*.
+
+Scripts: `npm test` (classifier, feed parser, scoring rules, funnel, input detection, email parsing and matching), `npm run resolve:companies` (regenerates `seed_companies.sql`),
 `npm run preview:sources` (fetch + classify every board without a database).
 
 ## Access control, three layers

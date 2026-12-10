@@ -1,10 +1,22 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { syncIfStale } from "@/lib/gmail/sync";
 
-// Unread replies that haven't been announced in a toast yet.
+export const maxDuration = 300;
+
+// Unread replies that haven't been announced in a toast yet. While the app is open this poll also keeps
+// Gmail fresh: a sync runs after the response when the last one is over 5 minutes old.
 export async function GET() {
   await requireOwner();
+  after(async () => {
+    try {
+      await syncIfStale(createAdminClient(), 5);
+    } catch (e) {
+      console.error("gmail sync", (e as Error).message);
+    }
+  });
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("email_threads")

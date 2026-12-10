@@ -84,3 +84,12 @@ export const STAGE_TONE: Record<string, "neutral" | "blue" | "amber" | "green" |
   rejected: "red",
   withdrawn: "neutral",
 };
+
+export const DRAFT_KINDS = [
+  ["outreach", "Outreach"],
+  ["follow_up", "Follow-up"],
+  ["reply", "Reply"],
+  ["intro_request", "Intro request"],
+  ["thank_you", "Thank you"],
+  ["other", "Other"],
+] as const;
