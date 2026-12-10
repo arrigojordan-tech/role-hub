@@ -21,7 +21,7 @@ export type ScoreStats = {
   output_tokens: number;
 };
 
-async function loadContext(db: SupabaseClient) {
+export async function loadContext(db: SupabaseClient) {
   const [p, s, r] = await Promise.all([
     db.from("profile").select("full_name, headline, base_location, summary, experience, education, skills, industries").eq("id", 1).single(),
     db.from("settings").select("accepted_locations, min_seniority, target_functions, target_sectors, comp_floor, comp_currency").eq("id", 1).single(),

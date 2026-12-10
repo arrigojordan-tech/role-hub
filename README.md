@@ -11,8 +11,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | 1 | Auth, schema, layout, sidebar, Settings | done |
 | 2 | Sources + Discover | done |
 | 3 | Scoring | done |
-| 4 | To apply + Pipeline | next |
-| 5 | Gmail: Inbox, Send, Follow-ups | |
+| 4 | Check a role, To apply, Pipeline | done |
+| 5 | Gmail: Inbox, Send, Follow-ups | next |
 | 6 | Contacts | |
 | 7 | Tailor | |
 | 8 | Autopilot | |
@@ -60,7 +60,23 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 - **Cost:** descriptions are cut at 12,000 characters. Expect roughly $0.02 per role sent to Claude; most roles are
   settled by rules. Needs `ANTHROPIC_API_KEY` (Vercel env var).
 
-Scripts: `npm test` (classifier, feed parser and scoring rules), `npm run resolve:companies` (regenerates `seed_companies.sql`),
+## Check a role, To apply, Pipeline
+
+- **Check a role** takes a job link, careers page, company site, X post or a company name. Claude researches it with
+  web search and web fetch (at most 5 searches and 4 fetches; `linkedin.com` is blocked for both), then returns a
+  company summary, requirements, fit score with gaps and red flags, likely hiring manager or recruiter (real people from
+  sources only, with links), a resume angle and its sources. A posting already in Discover is read from the database.
+  The same hard caps as Discover apply. Every check is kept under *Recent checks*.
+- **To apply** has three tabs: *To apply*, *I can intro* (you picked an intro contact or know someone at the company) and
+  *Applied*. Each row has Apply, I can intro, Email, Mark as applied (asks how you applied), Re-run research and Remove.
+  Marking as applied starts the 7-day follow-up clock.
+- **Pipeline** shows reply rate and stage-to-stage conversion (from each application's stage history, so a rejection after
+  an interview still counts as an interview), stage tabs with counts, search, + New, and a table. A row opens a drawer to
+  edit stage, channel, contact, comp, next step, interview time, notes and rejection reason, with a timeline of stage
+  changes and notes. *Log contact* records a touch made outside Role Hub.
+- Research costs more than scoring: roughly $0.10–0.30 per check, depending on how many pages it reads.
+
+Scripts: `npm test` (classifier, feed parser, scoring rules, funnel and input detection), `npm run resolve:companies` (regenerates `seed_companies.sql`),
 `npm run preview:sources` (fetch + classify every board without a database).
 
 ## Access control, three layers

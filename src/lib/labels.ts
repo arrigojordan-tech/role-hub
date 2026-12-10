@@ -62,3 +62,25 @@ export const LOCATION_TYPES = [
 export function label(list: readonly (readonly [string, string])[], key: string | null | undefined) {
   return list.find(([k]) => k === key)?.[1] ?? key ?? "—";
 }
+
+export const CHANNELS = [
+  ["direct", "Applied directly"],
+  ["referral", "Referral"],
+  ["intro", "Intro"],
+  ["cold_email", "Cold email"],
+  ["recruiter_inbound", "Recruiter reached out"],
+  ["linkedin", "LinkedIn"],
+  ["other", "Other"],
+] as const;
+
+export const STAGE_TONE: Record<string, "neutral" | "blue" | "amber" | "green" | "red" | "solid"> = {
+  saved: "neutral",
+  applied: "blue",
+  replied: "blue",
+  recruiter_screen: "amber",
+  interview: "amber",
+  final: "amber",
+  offer: "green",
+  rejected: "red",
+  withdrawn: "neutral",
+};
