@@ -38,13 +38,15 @@ export type DiscoverJob = {
   tier: string | null;
   score_reason: string | null;
   cap_reason: string | null;
+  gaps: string[] | null;
+  red_flags: string[] | null;
   in_hub: boolean;
   removed_at: string | null;
   removed_reason: string | null;
 };
 
 const COLS =
-  "id, title, company_name, url, source, location_type, location_raw, location_reason, function, seniority, company_type, posted_at, first_seen_at, tags, score, tier, score_reason, cap_reason, in_hub, removed_at, removed_reason";
+  "id, title, company_name, url, source, location_type, location_raw, location_reason, function, seniority, company_type, posted_at, first_seen_at, tags, score, tier, score_reason, cap_reason, gaps, red_flags, in_hub, removed_at, removed_reason";
 
 export async function getDiscover(p: DiscoverParams) {
   const supabase = await createClient();

@@ -10,8 +10,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | --- | --- | --- |
 | 1 | Auth, schema, layout, sidebar, Settings | done |
 | 2 | Sources + Discover | done |
-| 3 | Scoring | next |
-| 4 | To apply + Pipeline | |
+| 3 | Scoring | done |
+| 4 | To apply + Pipeline | next |
 | 5 | Gmail: Inbox, Send, Follow-ups | |
 | 6 | Contacts | |
 | 7 | Tailor | |
@@ -46,7 +46,21 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 - **Target companies** are edited on the Sources page. Adding one resolves its board automatically from the careers URL
   or by probing likely board names. No LinkedIn scraping.
 
-Scripts: `npm test` (classifier and feed parser), `npm run resolve:companies` (regenerates `seed_companies.sql`),
+## Scoring
+
+- **Daily cron** `GET /api/cron/score` at 05:30 UTC, after the sources sync: scores every open role that has no score yet,
+  newest first, within a 4-minute budget (the next run picks up the rest). Discover → *Rank this page* scores the visible roles.
+- **Rules first, no model call:** hybrid/onsite roles and engineering roles are Weak straight away.
+- **Claude** (`claude-opus-5-5`, low effort, structured JSON output) returns score 0–100, tier, a one-line reason, gaps and
+  red flags. The system prompt holds the profile, hard filters and the reasons you gave for removed roles; it is cached.
+- **Hard caps** (`applyHardCaps`, in code, not left to the model): a restricted region, hybrid/onsite, or below Lead/Head/Manager
+  seniority caps the role at Weak (max 49), and the card shows "Capped at Weak: …" in amber.
+- **Cache by job:** each score stores a hash of profile + filters + job text + prompt version. Unchanged roles are never
+  re-scored; editing the profile or filters makes them stale, and they are re-scored the next time they are ranked.
+- **Cost:** descriptions are cut at 12,000 characters. Expect roughly $0.02 per role sent to Claude; most roles are
+  settled by rules. Needs `ANTHROPIC_API_KEY` (Vercel env var).
+
+Scripts: `npm test` (classifier, feed parser and scoring rules), `npm run resolve:companies` (regenerates `seed_companies.sql`),
 `npm run preview:sources` (fetch + classify every board without a database).
 
 ## Access control, three layers

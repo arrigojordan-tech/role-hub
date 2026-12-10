@@ -24,6 +24,7 @@ export function JobCard({ job }: { job: DiscoverJob }) {
   const [saved, setSaved] = useState(job.in_hub);
   const [gone, setGone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   if (gone) return null;
 
   const run = (fn: () => Promise<unknown>, after?: () => void) =>
@@ -38,6 +39,8 @@ export function JobCard({ job }: { job: DiscoverJob }) {
     });
 
   const reasonLine = job.score !== null ? (job.cap_reason ?? job.score_reason) : job.location_reason;
+  const flags = job.red_flags ?? [];
+  const gaps = job.gaps ?? [];
 
   return (
     <Card className={cx("p-5 transition", pending && "opacity-60")}>
@@ -59,7 +62,29 @@ export function JobCard({ job }: { job: DiscoverJob }) {
             </Pill>
             {job.tags.map((t) => <Pill key={t}>{t}</Pill>)}
           </div>
-          {reasonLine && <p className="mt-2.5 line-clamp-1 text-[13px] text-muted" title={reasonLine}>{reasonLine}</p>}
+          {reasonLine && (
+            <p className={cx("mt-2.5 line-clamp-1 text-[13px]", job.cap_reason ? "text-amber-700 dark:text-amber-400" : "text-muted")} title={reasonLine}>
+              {reasonLine}
+            </p>
+          )}
+          {job.cap_reason && job.score_reason && <p className="mt-0.5 line-clamp-1 text-[13px] text-muted">{job.score_reason}</p>}
+          {(flags.length > 0 || gaps.length > 0) && (
+            <button type="button" onClick={() => setOpen(!open)} className="mt-1.5 text-xs text-faint hover:text-fg">
+              {open ? "Hide details" : `${gaps.length} gap${gaps.length === 1 ? "" : "s"} · ${flags.length} red flag${flags.length === 1 ? "" : "s"}`}
+            </button>
+          )}
+          {open && (
+            <div className="mt-2 grid grid-cols-2 gap-4 rounded-lg bg-subtle/60 p-3 text-[13px]">
+              <div>
+                <p className="mb-1 text-xs font-medium text-muted">Gaps</p>
+                {gaps.length ? <ul className="list-disc space-y-0.5 pl-4">{gaps.map((g) => <li key={g}>{g}</li>)}</ul> : <p className="text-faint">None</p>}
+              </div>
+              <div>
+                <p className="mb-1 text-xs font-medium text-muted">Red flags</p>
+                {flags.length ? <ul className="list-disc space-y-0.5 pl-4">{flags.map((g) => <li key={g}>{g}</li>)}</ul> : <p className="text-faint">None</p>}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-1">

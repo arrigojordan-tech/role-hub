@@ -7,6 +7,8 @@ import { JobCard, RemovedRow } from "./job-card";
 import { SyncButton, RankButton } from "./header-actions";
 
 export const metadata = { title: "Discover" };
+// "Rank this page" runs as a Server Action on this route and can take a few minutes.
+export const maxDuration = 300;
 
 export default async function DiscoverPage({ searchParams }: { searchParams: Promise<DiscoverParams> }) {
   await requireOwner();
@@ -27,7 +29,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
           <>
             <ButtonLink href="/sources" variant="secondary">Sources</ButtonLink>
             <SyncButton />
-            <RankButton ids={d.jobs.filter((j) => j.score === null).map((j) => j.id)} />
+            <RankButton ids={d.listingRemoved ? [] : d.jobs.map((j) => j.id)} unscored={d.jobs.filter((j) => j.score === null).length} />
           </>
         }
       />

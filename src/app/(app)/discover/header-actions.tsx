@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui";
-import { syncNow } from "./actions";
+import { rankJobs, syncNow } from "./actions";
 
 export function SyncButton() {
   const router = useRouter();
@@ -34,11 +34,36 @@ export function SyncButton() {
   );
 }
 
-// Scoring arrives in step 3; the button is wired then.
-export function RankButton({ ids }: { ids: string[] }) {
+export function RankButton({ ids, unscored }: { ids: string[]; unscored: number }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<string | null>(null);
   return (
-    <Button disabled title="Scoring is added in step 3" aria-disabled data-ids={ids.length}>
-      <Sparkles size={14} /> Rank this page for my resume
-    </Button>
+    <span className="relative">
+      <Button
+        disabled={pending || ids.length === 0}
+        title={unscored ? `${unscored} roles on this page have no score yet` : "Every role on this page is scored; re-ranks only roles whose details changed"}
+        onClick={() =>
+          start(async () => {
+            setMsg(null);
+            try {
+              const s = await rankJobs(ids);
+              const parts = [`${s.scored} scored`];
+              if (s.cached) parts.push(`${s.cached} already up to date`);
+              if (s.rules) parts.push(`${s.rules} ruled out`);
+              if (s.failed) parts.push(`${s.failed} failed`);
+              setMsg(parts.join(" · "));
+              router.refresh();
+            } catch (e) {
+              setMsg((e as Error).message);
+            }
+          })
+        }
+      >
+        <Sparkles size={14} className={pending ? "animate-pulse" : ""} />
+        {pending ? `Ranking ${ids.length} roles…` : "Rank this page for my resume"}
+      </Button>
+      {msg && <span className="absolute top-full right-0 mt-1.5 whitespace-nowrap text-xs text-muted">{msg}</span>}
+    </span>
   );
 }

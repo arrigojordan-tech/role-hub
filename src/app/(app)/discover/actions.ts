@@ -4,6 +4,7 @@ import { requireOwner } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runSourcesSync, type SyncStats } from "@/lib/sources/sync";
+import { scoreJobs, type ScoreStats } from "@/lib/scoring/score";
 
 export async function removeJob(jobId: string, reason: string) {
   await requireOwner();
@@ -62,4 +63,14 @@ export async function syncNow(): Promise<Omit<SyncStats, "new_ids"> & { new: num
   const { new_ids, ...stats } = await runSourcesSync(createAdminClient(), "manual");
   revalidatePath("/", "layout");
   return { ...stats, new: new_ids.length };
+}
+
+/** "Rank this page for my resume": scores the visible roles (cached scores are reused). */
+export async function rankJobs(jobIds: string[]): Promise<ScoreStats> {
+  await requireOwner();
+  const ids = [...new Set(jobIds)].slice(0, 50);
+  const supabase = await createClient();
+  const { stats } = await scoreJobs(supabase, ids, { deadlineMs: 250_000 });
+  revalidatePath("/discover");
+  return stats;
 }
