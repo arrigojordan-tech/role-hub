@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Loader2, Mail, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowUpRight, Loader2, Mail, RefreshCw, Trash2, FileText } from "lucide-react";
 import { Button, ButtonLink, Label, Pill, cx, inputCls } from "@/components/ui";
 import { ContactPicker } from "@/components/contact-picker";
 import { ResearchView, ScoreBadge } from "@/components/research-view";
@@ -212,6 +212,7 @@ export function ApplicationDetail({ detail, contacts, closeHref }: { detail: Det
 
       <section className="flex flex-wrap gap-2">
         <ButtonLink variant="secondary" href={`/send?application=${app.id}`}><Mail size={14} /> Email</ButtonLink>
+        <ButtonLink variant="secondary" href={`/tailor?application=${app.id}`}><FileText size={14} /> Tailor</ButtonLink>
         <Button
           variant="secondary"
           disabled={researching}

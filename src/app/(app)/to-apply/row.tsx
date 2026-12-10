@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { ArrowUpRight, Check, Loader2, Mail, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { ArrowUpRight, Check, Loader2, Mail, RefreshCw, Trash2, UserPlus, FileText } from "lucide-react";
 import { Button, ButtonLink, Card, Pill, cx } from "@/components/ui";
 import { ContactPicker } from "@/components/contact-picker";
 import { RelativeTime } from "@/components/relative-time";
@@ -97,6 +97,7 @@ export function ToApplyRow({ app, matches, contacts }: { app: AppRow; matches: {
               <UserPlus size={14} /> {app.intro_contact ? "Change intro" : "I can intro"}
             </Button>
             <ButtonLink variant="secondary" href={`/send?application=${app.id}`}><Mail size={14} /> Email</ButtonLink>
+            <ButtonLink variant="secondary" href={`/tailor?application=${app.id}`}><FileText size={14} /> Tailor</ButtonLink>
             <Button variant="secondary" onClick={() => setPanel(panel === "applied" ? null : "applied")}><Check size={14} /> Mark as applied</Button>
           </>
         )}

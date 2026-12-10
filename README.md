@@ -14,8 +14,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | 4 | Check a role, To apply, Pipeline | done |
 | 5 | Gmail: Inbox, Send, Follow-ups | done |
 | 6 | Contacts | done |
-| 7 | Tailor | next |
-| 8 | Autopilot | |
+| 7 | Tailor | done |
+| 8 | Autopilot | next |
 
 ## Setup
 
@@ -122,7 +122,25 @@ since. Each has *Draft follow-up* (in the same thread when there is one), *Snooz
   shown. Recruiters and people in your target functions are listed first. A domain searched in the last 30 days is
   reused without using a credit. Found people can be saved as contacts.
 
-Scripts: `npm test` (classifier, feed parser, scoring rules, funnel, input detection, email parsing and matching, CSV import), `npm run resolve:companies` (regenerates `seed_companies.sql`),
+## Tailor
+
+Pick a role (or use *Tailor* in To apply or the Pipeline drawer) and Claude suggests, from the posting text or the
+role's research:
+
+- a 2–3 sentence summary aimed at the role;
+- up to 8 **edits** to your existing bullets (edit, add or remove), each with a one-line reason. It is never a
+  rewrite: the "before" text always comes from your profile, not from the model, and edits pointing at bullets that
+  don't exist are dropped;
+- a short cover note.
+
+Any suggestion with a figure that isn't anywhere in your profile is flagged in amber and starts unticked. Tick the
+edits you want; the preview updates as you go. *Save* stores your choices and your edits to the summary and cover note;
+*Resume PDF* and *Cover note PDF* download A4 PDFs of exactly what the preview shows. Each *Generate again* keeps the
+earlier versions. If you change your profile afterwards, the page tells you the version is out of date.
+
+A role needs posting text or research first; for roles added by name, run *Research* in To apply.
+
+Scripts: `npm test` (classifier, feed parser, scoring rules, funnel, input detection, email parsing and matching, CSV import, tailoring edits), `npm run resolve:companies` (regenerates `seed_companies.sql`),
 `npm run preview:sources` (fetch + classify every board without a database).
 
 ## Access control, three layers
