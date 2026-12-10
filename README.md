@@ -9,8 +9,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | Step | Scope | State |
 | --- | --- | --- |
 | 1 | Auth, schema, layout, sidebar, Settings | done |
-| 2 | Sources + Discover | next |
-| 3 | Scoring | |
+| 2 | Sources + Discover | done |
+| 3 | Scoring | next |
 | 4 | To apply + Pipeline | |
 | 5 | Gmail: Inbox, Send, Follow-ups | |
 | 6 | Contacts | |
@@ -21,7 +21,9 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 
 1. **Supabase project.** In the SQL editor run, in order:
    - `supabase/migrations/20261210000001_init.sql`
+   - `supabase/migrations/20261210000002_sources.sql`
    - `supabase/seed.sql`
+   - `supabase/seed_companies.sql` (62 target companies, 31 with a resolved Greenhouse/Lever/Ashby board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
 2. **Google sign-in.** Authentication → Providers → Google: add a Google OAuth client ID/secret.
    Authentication → URL configuration: set Site URL to the Vercel URL and add
@@ -31,6 +33,21 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 4. **Env vars.** Copy `.env.example` to `.env.local` for development and set the same in Vercel
    (Project → Settings → Environment Variables). `ALLOWED_EMAILS` must match `allowed_users`.
 5. `npm install && npm run dev`
+
+## Sources
+
+- **Daily cron** `GET /api/cron/sources` at 05:00 UTC (`vercel.json`): resolves newly added companies, fetches every
+  Greenhouse/Lever/Ashby board and RSS/Atom feed, classifies each role, and upserts it. Also runs from Discover → Sync now.
+- **Dedupe** (`upsert_jobs` in Postgres): a role is the same if its source ID, its URL (ignoring query string), or its
+  company + title + location match. Roles that disappear from a board are marked closed; removed roles stay removed.
+- **Location classification** (`src/lib/sources/classify.ts`): Remote worldwide, Remote EU, Remote restricted, Hybrid/onsite,
+  from the ATS location and remote flag plus a scan of the description ("must be based in", "US only",
+  "authorized to work in", timezone overlap). The reason is stored and shown on the card.
+- **Target companies** are edited on the Sources page. Adding one resolves its board automatically from the careers URL
+  or by probing likely board names. No LinkedIn scraping.
+
+Scripts: `npm test` (classifier and feed parser), `npm run resolve:companies` (regenerates `seed_companies.sql`),
+`npm run preview:sources` (fetch + classify every board without a database).
 
 ## Access control, three layers
 
