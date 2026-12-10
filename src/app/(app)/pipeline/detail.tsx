@@ -16,7 +16,7 @@ import {
   type ActionState,
 } from "@/lib/applications/actions";
 import type { AppEvent, AppRow, ContactLite } from "@/lib/data/applications";
-import { LocalDate } from "./client";
+import { LocalDate } from "@/components/drawer";
 
 type Detail = {
   app: AppRow;

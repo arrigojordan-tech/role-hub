@@ -13,8 +13,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | 3 | Scoring | done |
 | 4 | Check a role, To apply, Pipeline | done |
 | 5 | Gmail: Inbox, Send, Follow-ups | done |
-| 6 | Contacts | next |
-| 7 | Tailor | |
+| 6 | Contacts | done |
+| 7 | Tailor | next |
 | 8 | Autopilot | |
 
 ## Setup
@@ -23,6 +23,7 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
    - `supabase/migrations/20261210000001_init.sql`
    - `supabase/migrations/20261210000002_sources.sql`
    - `supabase/migrations/20261210000003_gmail.sql`
+   - `supabase/migrations/20261210000004_contacts.sql`
    - `supabase/seed.sql`
    - `supabase/seed_companies.sql` (62 target companies, 31 with a resolved Greenhouse/Lever/Ashby board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
@@ -108,7 +109,20 @@ the browser can never mark a draft sent. Sending happens server-side only, once 
 **Follow-ups** are due 7 days after your last contact (an application, an email, or a contact you logged) with no reply
 since. Each has *Draft follow-up* (in the same thread when there is one), *Snooze*, *They replied* and *I followed up*.
 
-Scripts: `npm test` (classifier, feed parser, scoring rules, funnel, input detection, email parsing and matching), `npm run resolve:companies` (regenerates `seed_companies.sql`),
+## Contacts
+
+- **Import** LinkedIn's `Connections.csv` (LinkedIn → Settings → Data privacy → Get a copy of your data → Connections).
+  Re-importing updates company and title by LinkedIn URL and never deletes; emails you added are kept. No scraping:
+  only the file you export.
+- **Matching** (`company_match` in SQL): a contact matches a company when the names are equal after normalisation, or
+  one is the other plus more words ("Kraken" ↔ "Kraken Digital Asset Exchange"; names under 4 letters must match
+  exactly). Contacts shows *You know someone at* for pipeline roles (with *Use for intro* and *Ask for an intro*) and
+  *Open roles where you know someone* for Strong/Possible roles in Discover. To apply and Pipeline use the same matches.
+- **Hunter** (optional, `HUNTER_API_KEY`): on-demand domain search from Contacts, with the remaining search credits
+  shown. Recruiters and people in your target functions are listed first. A domain searched in the last 30 days is
+  reused without using a credit. Found people can be saved as contacts.
+
+Scripts: `npm test` (classifier, feed parser, scoring rules, funnel, input detection, email parsing and matching, CSV import), `npm run resolve:companies` (regenerates `seed_companies.sql`),
 `npm run preview:sources` (fetch + classify every board without a database).
 
 ## Access control, three layers

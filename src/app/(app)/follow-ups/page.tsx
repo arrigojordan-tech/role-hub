@@ -3,7 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { Card, Container, Empty, PageHeader, Pill } from "@/components/ui";
 import { STAGES, STAGE_TONE, label } from "@/lib/labels";
 import { getFollowUps, type FollowUp } from "@/lib/data/email";
-import { LocalDate } from "../pipeline/client";
+import { LocalDate } from "@/components/drawer";
 import { FollowUpActions } from "./ui";
 
 export const metadata = { title: "Follow-ups" };

@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 // dynamically on each request after the auth check.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // LinkedIn's Connections.csv is uploaded through a Server Action (default limit 1 MB).
+  experimental: { serverActions: { bodySizeLimit: "10mb" } },
   async headers() {
     return [
       {

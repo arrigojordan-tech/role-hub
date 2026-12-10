@@ -5,7 +5,7 @@ import { Tabs } from "@/components/tabs";
 import { TIER_TONE } from "@/components/research-view";
 import { CHANNELS, STAGES, STAGE_TONE, label } from "@/lib/labels";
 import { getApplication, getContactsLite, getPipeline, type FunnelStats } from "@/lib/data/applications";
-import { ClickableRow, Drawer, LocalDate } from "./client";
+import { ClickableRow, Drawer, LocalDate } from "@/components/drawer";
 import { ApplicationDetail, NewApplicationForm } from "./detail";
 
 export const metadata = { title: "Pipeline" };
