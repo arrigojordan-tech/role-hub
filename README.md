@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Role Hub
 
-## Getting Started
+Private, single-user job-search workspace: finds roles that fit the resume, scores them, and tracks them through to offer.
 
-First, run the development server:
+Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · Claude API · Gmail API.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Status
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Step | Scope | State |
+| --- | --- | --- |
+| 1 | Auth, schema, layout, sidebar, Settings | done |
+| 2 | Sources + Discover | next |
+| 3 | Scoring | |
+| 4 | To apply + Pipeline | |
+| 5 | Gmail: Inbox, Send, Follow-ups | |
+| 6 | Contacts | |
+| 7 | Tailor | |
+| 8 | Autopilot | |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Supabase project.** In the SQL editor run, in order:
+   - `supabase/migrations/20261210000001_init.sql`
+   - `supabase/seed.sql`
+   - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
+2. **Google sign-in.** Authentication → Providers → Google: add a Google OAuth client ID/secret.
+   Authentication → URL configuration: set Site URL to the Vercel URL and add
+   `https://<your-domain>/auth/callback` (and `http://localhost:3000/auth/callback`) to Redirect URLs.
+3. **Invite-only at the auth layer.** Authentication → Hooks → *Before User Created* →
+   Postgres function `public.hook_restrict_signup`. Anyone not in `allowed_users` is refused before an account is created.
+4. **Env vars.** Copy `.env.example` to `.env.local` for development and set the same in Vercel
+   (Project → Settings → Environment Variables). `ALLOWED_EMAILS` must match `allowed_users`.
+5. `npm install && npm run dev`
 
-## Learn More
+## Access control, three layers
 
-To learn more about Next.js, take a look at the following resources:
+- **Proxy** (`src/proxy.ts`): every route except `/login`, `/auth/*` and `/api/cron/*` needs a session whose email is in `ALLOWED_EMAILS`.
+- **App** (`requireOwner()` in `src/lib/auth.ts`): re-checked in every page, Server Action and Route Handler.
+- **Database**: RLS on every table through `public.is_owner()` (email in `allowed_users`). OAuth tokens (`gmail_accounts`) have no client policies at all; only the service-role key reads them.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Cron routes authenticate with `Authorization: Bearer $CRON_SECRET` (Vercel sends this).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+No indexing: `X-Robots-Tag: noindex` on every response, `robots.txt` disallows all, and `<meta name="robots" content="noindex">`.
 
-## Deploy on Vercel
+## Email safety
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`email_drafts` has a check constraint: a draft can't be `approved`, `sending` or `sent` without `approved_at`. A restrictive RLS policy stops the browser from setting `sending`/`sent`; only the server send path (after explicit approval) can.
