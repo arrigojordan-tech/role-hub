@@ -15,7 +15,7 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 | 5 | Gmail: Inbox, Send, Follow-ups | done |
 | 6 | Contacts | done |
 | 7 | Tailor | done |
-| 8 | Autopilot | next |
+| 8 | Autopilot | done |
 
 ## Setup
 
@@ -24,6 +24,8 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
    - `supabase/migrations/20261210000002_sources.sql`
    - `supabase/migrations/20261210000003_gmail.sql`
    - `supabase/migrations/20261210000004_contacts.sql`
+   - `supabase/migrations/20261210000005_tailor.sql`
+   - `supabase/migrations/20261210000006_autopilot.sql`
    - `supabase/seed.sql`
    - `supabase/seed_companies.sql` (62 target companies, 31 with a resolved Greenhouse/Lever/Ashby board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
@@ -139,6 +141,20 @@ edits you want; the preview updates as you go. *Save* stores your choices and yo
 earlier versions. If you change your profile afterwards, the page tells you the version is out of date.
 
 A role needs posting text or research first; for roles added by name, run *Research* in To apply.
+
+## Autopilot
+
+Off by default; switch it on in the sidebar. While it's on, `GET /api/cron/autopilot` runs daily at 05:50 UTC:
+
+1. **Scan** sources, unless the 05:00 scan already finished in the last 20 hours.
+2. **Score** roles that have no score yet (same rules, caps and cache as Scoring).
+3. **Add** Strong-tier roles to To apply (origin "Added by Autopilot"), best score first, at most 25 per run. A role
+   qualifies if it is open, not removed, not already in your pipeline, and first seen no earlier than a day before you
+   turned Autopilot on (and within the last 14 days).
+
+What it never does: send email, create drafts, or apply. That code isn't on its path. A role it added that you remove is
+never added again (`jobs.autopilot_added_at`). Each run is logged in `job_runs`; To apply → Autopilot shows the last
+five runs, what was added, and any sources that failed, and has *Run now*. The sidebar shows the last result.
 
 Scripts: `npm test` (classifier, feed parser, scoring rules, funnel, input detection, email parsing and matching, CSV import, tailoring edits), `npm run resolve:companies` (regenerates `seed_companies.sql`),
 `npm run preview:sources` (fetch + classify every board without a database).

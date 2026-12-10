@@ -1,24 +1,26 @@
 "use client";
-import { useOptimistic, useTransition } from "react";
+import Link from "next/link";
+import { useOptimistic, useTransition, type ReactNode } from "react";
 import { setAutopilot } from "@/app/(app)/actions";
 import { cx } from "@/components/ui";
 
-export function AutopilotToggle({ initial }: { initial: boolean }) {
+export function AutopilotToggle({ initial, status }: { initial: boolean; status?: ReactNode }) {
   const [pending, start] = useTransition();
   const [on, setOn] = useOptimistic(initial);
   return (
-    <label
-      className="flex cursor-pointer items-center justify-between rounded-lg border border-border px-2.5 py-2"
+    <div
+      className="flex items-center justify-between rounded-lg border border-border px-2.5 py-2"
       title="Runs daily: scans sources, scores new roles, adds Strong roles to To apply. Never sends email or applies."
     >
-      <span>
+      <Link href="/to-apply#autopilot" className="min-w-0 hover:opacity-80">
         <span className="block text-[13px] font-medium">Autopilot</span>
-        <span className="block text-[11px] text-faint">{on ? "Runs daily" : "Off"}</span>
-      </span>
+        <span className="block truncate text-[11px] text-faint">{on ? (status ?? "Runs daily") : "Off"}</span>
+      </Link>
       <button
         type="button"
         role="switch"
         aria-checked={on}
+        aria-label="Autopilot"
         disabled={pending}
         onClick={() =>
           start(async () => {
@@ -38,6 +40,6 @@ export function AutopilotToggle({ initial }: { initial: boolean }) {
           )}
         />
       </button>
-    </label>
+    </div>
   );
 }

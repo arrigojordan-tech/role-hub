@@ -60,7 +60,16 @@ export function Sidebar({ email, shell }: { email: string; shell: ShellData }) {
       </nav>
 
       <div className="space-y-3 border-t border-border pt-4">
-        <AutopilotToggle initial={shell.autopilot} />
+        <AutopilotToggle
+          initial={shell.autopilot}
+          status={
+            shell.autopilotLastRunAt ? (
+              <>
+                {shell.autopilotLastError ? "Last run failed" : `Added ${shell.autopilotLastAdded ?? 0}`} · <RelativeTime iso={shell.autopilotLastRunAt} />
+              </>
+            ) : null
+          }
+        />
         <p className="px-2.5 text-xs text-faint">
           Synced · {shell.lastSyncedAt ? <RelativeTime iso={shell.lastSyncedAt} /> : "never"}
         </p>

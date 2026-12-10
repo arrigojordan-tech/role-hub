@@ -3,9 +3,11 @@ import { ButtonLink, Container, Empty, PageHeader } from "@/components/ui";
 import { Tabs } from "@/components/tabs";
 import { getContactsLite, getToApply, type ToApplyTab } from "@/lib/data/applications";
 import { ToApplyRow } from "./row";
+import { createClient } from "@/lib/supabase/server";
+import { AutopilotPanel, type AutopilotRun } from "./autopilot";
 
 export const metadata = { title: "To apply" };
-// Re-run research is a Server Action on this route and can take a minute or two.
+// Re-run research and Autopilot → Run now are Server Actions on this route and can take a few minutes.
 export const maxDuration = 300;
 
 const EMPTY: Record<ToApplyTab, [string, string]> = {
@@ -18,7 +20,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
   await requireOwner();
   const { tab: rawTab } = await searchParams;
   const tab: ToApplyTab = rawTab === "applied" || rawTab === "intro" ? rawTab : "to_apply";
-  const [d, contacts] = await Promise.all([getToApply(tab), getContactsLite()]);
+  const supabase = await createClient();
+  const [d, contacts, settings, runs] = await Promise.all([
+    getToApply(tab),
+    getContactsLite(),
+    supabase.from("settings").select("autopilot_enabled").eq("id", 1).maybeSingle(),
+    supabase.from("job_runs").select("id, trigger, status, started_at, error, stats").eq("kind", "autopilot").order("started_at", { ascending: false }).limit(5),
+  ]);
 
   return (
     <Container wide>
@@ -42,6 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           d.rows.map((a) => <ToApplyRow key={a.id} app={a} matches={d.matches[a.id] ?? []} contacts={contacts} />)
         )}
       </div>
+      <AutopilotPanel enabled={settings.data?.autopilot_enabled ?? false} runs={(runs.data ?? []) as AutopilotRun[]} />
     </Container>
   );
 }
