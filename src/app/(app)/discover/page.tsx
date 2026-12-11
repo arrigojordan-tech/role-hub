@@ -51,6 +51,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
             Sort:
             <Link href={href({ sort: undefined, page: undefined })} className={!params.sort || params.sort === "new" ? "text-fg" : "hover:text-fg"}>Newest</Link>
             <Link href={href({ sort: "score", page: undefined })} className={params.sort === "score" ? "text-fg" : "hover:text-fg"}>Score</Link>
+            <Link href={href({ sort: "pay", page: undefined })} className={params.sort === "pay" ? "text-fg" : "hover:text-fg"}>Salary</Link>
           </span>
         )}
       </div>

@@ -17,7 +17,7 @@ export async function setAutopilot(enabled: boolean) {
   revalidatePath("/", "layout");
 }
 
-/** Runs Autopilot now instead of waiting for 05:50 UTC. Same rules: adds Strong roles to To apply, nothing else. */
+/** Runs Autopilot now instead of waiting for 05:55 UTC. Same rules: adds Strong roles to To apply, nothing else. */
 export async function runAutopilotNow(): Promise<{ added?: number; candidates?: number; error?: string }> {
   await requireOwner();
   try {

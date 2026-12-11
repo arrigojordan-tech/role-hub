@@ -54,13 +54,13 @@ export async function runAutopilot(db: SupabaseClient, trigger: "cron" | "manual
     const stats: AutopilotStats = { scanned: "fresh", scored: "fresh", candidates: 0, added: 0, added_roles: [] };
 
     if (Date.now() - (await lastOk(db, "sources")) > FRESH_MS) {
-      const s = await runSourcesSync(db, trigger);
+      const s = await runSourcesSync(db, trigger, { staleHours: 12, deadlineMs: Math.max(60_000, budget - 120_000) });
       // A failed scan doesn't stop the run: roles already in the database are still scored and added.
       stats.scanned = s.companies + s.feeds === 0 && s.errors.length > 0 ? "failed" : "ran";
       stats.new_roles = s.new_ids.length;
       if (s.errors.length) stats.scan_errors = s.errors.length;
     }
-    // Scoring only touches roles without a score, so it's cheap when the 05:30 run already did them;
+    // Scoring only touches roles without a score, so it's cheap when the 05:40 run already did them;
     // run it whenever there's time left so roles from this scan are scored today.
     const left = budget - (Date.now() - t0) - 20_000;
     if (left > 15_000 && (stats.scanned !== "fresh" || Date.now() - (await lastOk(db, "scoring")) > FRESH_MS)) {

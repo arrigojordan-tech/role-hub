@@ -26,7 +26,7 @@ export function AutopilotPanel({ enabled, runs }: { enabled: boolean; runs: Auto
             Autopilot <Pill tone={enabled ? "green" : "neutral"}>{enabled ? "On" : "Off"}</Pill>
           </p>
           <p className="mt-1 max-w-xl text-[13px] text-muted">
-            Every day at 05:50 UTC it scans your sources, scores new roles and adds new Strong roles here. It never sends
+            Every day at 05:55 UTC it scans your sources, scores new roles and adds new Strong roles here. It never sends
             email and never applies. Roles you remove are not added again. Turn it on or off in the sidebar.
           </p>
         </div>
@@ -81,7 +81,7 @@ export function AutopilotPanel({ enabled, runs }: { enabled: boolean; runs: Auto
           ))}
         </ul>
       )}
-      {runs.length === 0 && enabled && <p className="mt-3 text-xs text-faint">No runs yet. The first one is at 05:50 UTC, or use Run now.</p>}
+      {runs.length === 0 && enabled && <p className="mt-3 text-xs text-faint">No runs yet. The first one is at 05:55 UTC, or use Run now.</p>}
     </Card>
   );
 }

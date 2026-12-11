@@ -1,5 +1,6 @@
 import type { AtsType, RawJob } from "./types";
 import { htmlToText } from "./text";
+import { periodFrom } from "./salary";
 
 const UA = "RoleHub/1.0 (private job search)";
 const TIMEOUT_MS = 20_000;
@@ -101,6 +102,7 @@ export async function fetchLever(company: string, companyName: string): Promise<
       department: j.categories?.department ?? j.categories?.team ?? null,
       employment_type: j.categories?.commitment ?? null,
       comp_text: s?.min ? `${s.currency ?? ""} ${s.min.toLocaleString()}–${(s.max ?? s.min).toLocaleString()} ${s.interval ?? ""}`.trim() : null,
+      salary: s?.min && s.currency ? { min: s.min, max: s.max ?? s.min, currency: s.currency.toUpperCase(), period: periodFrom(s.interval) ?? "year" } : null,
       description_text: [j.descriptionPlain, lists, j.additionalPlain].filter(Boolean).join("\n\n").slice(0, 20_000) || null,
       posted_at: j.createdAt ? new Date(j.createdAt).toISOString() : null,
     };
@@ -150,6 +152,71 @@ export async function fetchAshby(board: string, companyName: string): Promise<Ra
     }));
 }
 
+// ---------------------------------------------------------------- SmartRecruiters
+
+type SrPosting = {
+  id: string;
+  name: string;
+  releasedDate?: string;
+  location?: { city?: string; country?: string; remote?: boolean; hybrid?: boolean; fullLocation?: string };
+  department?: { label?: string } | null;
+  typeOfEmployment?: { label?: string } | null;
+};
+type SrDetail = SrPosting & {
+  postingUrl?: string;
+  jobAd?: { sections?: Record<string, { title?: string; text?: string }> };
+  compensation?: { min?: number; max?: number; currency?: string; period?: string } | null;
+};
+
+/** Descriptions need one request per posting, so only remote postings (the ones that can match) get one. */
+const SR_DETAIL_LIMIT = 60;
+
+export async function fetchSmartRecruiters(company: string, companyName: string): Promise<RawJob[]> {
+  const base = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(company)}/postings`;
+  const postings: SrPosting[] = [];
+  for (let offset = 0; offset < 1000; offset += 100) {
+    const page = await getJson<{ totalFound: number; content: SrPosting[] }>(`${base}?limit=100&offset=${offset}`);
+    postings.push(...page.content);
+    if (postings.length >= page.totalFound || page.content.length === 0) break;
+  }
+  if (postings.length === 0) throw new NotFoundError(`No postings for ${company}`);
+  const details = new Map<string, SrDetail>();
+  const remote = postings.filter((p) => p.location?.remote).slice(0, SR_DETAIL_LIMIT);
+  for (let i = 0; i < remote.length; i += 6) {
+    await Promise.all(
+      remote.slice(i, i + 6).map(async (p) => {
+        try {
+          details.set(p.id, await getJson<SrDetail>(`${base}/${p.id}`));
+        } catch {
+          /* keep the list entry without a description */
+        }
+      }),
+    );
+  }
+  return postings.map((p) => {
+    const d = details.get(p.id);
+    const loc = p.location;
+    const sections = Object.values(d?.jobAd?.sections ?? {}).map((x) => `${x.title ?? ""}\n${htmlToText(x.text) ?? ""}`);
+    const c = d?.compensation;
+    return {
+      source: "smartrecruiters",
+      source_job_id: p.id,
+      company_name: companyName,
+      title: p.name.trim(),
+      url: d?.postingUrl ?? `https://jobs.smartrecruiters.com/${encodeURIComponent(company)}/${p.id}`,
+      location_raw: [loc?.remote ? "Remote" : null, loc?.fullLocation?.replace(/,\s*,/g, ",")].filter(Boolean).join(" - ") || null,
+      ats_remote_flag: typeof loc?.remote === "boolean" ? loc.remote : null,
+      workplace_type: loc?.hybrid ? "hybrid" : loc?.remote ? "remote" : loc ? "onsite" : null,
+      department: p.department?.label ?? null,
+      employment_type: p.typeOfEmployment?.label ?? null,
+      comp_text: null,
+      description_text: sections.join("\n\n").slice(0, 20_000) || null,
+      posted_at: p.releasedDate ?? null,
+      salary: c?.min && c.currency ? { min: c.min, max: c.max ?? c.min, currency: c.currency.toUpperCase(), period: periodFrom(c.period) ?? "year" } : null,
+    };
+  });
+}
+
 export function fetchAts(type: AtsType, token: string, companyName: string): Promise<RawJob[]> {
   switch (type) {
     case "greenhouse":
@@ -158,5 +225,7 @@ export function fetchAts(type: AtsType, token: string, companyName: string): Pro
       return fetchLever(token, companyName);
     case "ashby":
       return fetchAshby(token, companyName);
+    case "smartrecruiters":
+      return fetchSmartRecruiters(token, companyName);
   }
 }

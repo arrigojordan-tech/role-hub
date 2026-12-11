@@ -6,6 +6,8 @@ import { cx } from "@/components/ui";
 import { FUNCTIONS, LOCATION_TYPES, SECTORS, SENIORITY } from "@/lib/labels";
 import type { DiscoverParams } from "@/lib/data/discover";
 
+const PAY_STEPS = [40000, 60000, 80000, 100000, 120000, 150000, 200000];
+
 const selectCls =
   "h-9 rounded-lg border border-border bg-surface pl-2.5 pr-7 text-[13px] text-fg outline-none focus:border-border-strong";
 
@@ -54,7 +56,8 @@ export function DiscoverFilters({
           <option value="greenhouse">Greenhouse</option>
           <option value="lever">Lever</option>
           <option value="ashby">Ashby</option>
-          <option value="rss">Job boards</option>
+          <option value="smartrecruiters">SmartRecruiters</option>
+          <option value="boards">Job boards</option>
         </select>
         <select aria-label="Function" className={selectCls} value={params.fn ?? "target"} onChange={(e) => set({ fn: e.target.value === "target" ? undefined : e.target.value })}>
           <option value="target">Target functions</option>
@@ -70,6 +73,10 @@ export function DiscoverFilters({
           <option value="accepted">Remote: worldwide + EU</option>
           <option value="all">Any location</option>
           {LOCATION_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <select aria-label="Minimum salary" className={selectCls} value={params.pay ?? ""} onChange={(e) => set({ pay: e.target.value || undefined })}>
+          <option value="">Any salary</option>
+          {PAY_STEPS.map((n) => <option key={n} value={n}>€{n / 1000}k+ / year</option>)}
         </select>
         <select aria-label="Company type" className={selectCls} value={params.type ?? ""} onChange={(e) => set({ type: e.target.value || undefined })}>
           <option value="">All company types</option>
@@ -88,6 +95,12 @@ export function DiscoverFilters({
           checked={params.restricted ? params.restricted === "1" : showRestricted}
           disabled={removed || (!!params.loc && params.loc !== "accepted")}
           onChange={(v) => set({ restricted: v ? "1" : "0" })}
+        />
+        <Check
+          label="Only roles with a salary listed"
+          checked={params.nopay === "hide"}
+          disabled={removed}
+          onChange={(v) => set({ nopay: v ? "hide" : undefined })}
         />
         <Check label={`Removed (${removedCount})`} checked={removed} onChange={(v) => set({ removed: v ? "1" : undefined })} />
         {params.tier && (

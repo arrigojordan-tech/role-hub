@@ -1,4 +1,5 @@
 "use server";
+import { boardKindFromUrl } from "@/lib/sources/boards";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
@@ -16,7 +17,7 @@ const Company = z.object({
   website: url,
   careers_url: url,
   sector: z.enum(SECTORS.map(([k]) => k) as [string, ...string[]]),
-  ats_type: z.enum(["greenhouse", "lever", "ashby", "workable", "other", "none", "unknown"]),
+  ats_type: z.enum(["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "other", "none", "unknown"]),
   board_token: z.string().trim().max(100),
 });
 
@@ -55,7 +56,7 @@ export async function addCompany(_: FormState, form: FormData): Promise<FormStat
   let message = "Added.";
   if (!data.board_token) {
     const r = await resolveCompany(supabase, data);
-    message = r ? `Added. Found ${r.ats_type} board “${r.board_token}” with ${r.job_count} roles.` : "Added. No Greenhouse, Lever or Ashby board found; set the careers URL or board token.";
+    message = r ? `Added. Found ${r.ats_type} board “${r.board_token}” with ${r.job_count} roles.` : "Added. No Greenhouse, Lever, Ashby or SmartRecruiters board found; set the careers URL or board token.";
   }
   revalidatePath("/sources");
   return { ok: true, message };
@@ -105,7 +106,7 @@ export async function resolveCompanyNow(id: string): Promise<string> {
   if (!c) return "Company not found.";
   const r = await resolveCompany(supabase, c);
   revalidatePath("/sources");
-  return r ? `Found ${r.ats_type} board “${r.board_token}” (${r.job_count} roles).` : "No Greenhouse, Lever or Ashby board found.";
+  return r ? `Found ${r.ats_type} board “${r.board_token}” (${r.job_count} roles).` : "No Greenhouse, Lever, Ashby or SmartRecruiters board found.";
 }
 
 export async function fetchCompanyNow(id: string): Promise<string> {
@@ -116,7 +117,7 @@ export async function fetchCompanyNow(id: string): Promise<string> {
     .select("id, name, website, careers_url, sector, ats_type, board_token, resolve_status")
     .eq("id", id)
     .single();
-  if (!c?.board_token || !["greenhouse", "lever", "ashby"].includes(c.ats_type)) return "No board to fetch.";
+  if (!c?.board_token || !["greenhouse", "lever", "ashby", "smartrecruiters"].includes(c.ats_type)) return "No board to fetch.";
   try {
     const r = await syncCompany(db, c);
     revalidatePath("/sources");
@@ -132,7 +133,8 @@ export async function addFeed(_: FormState, form: FormData): Promise<FormState> 
   const p = z.object({ name: z.string().trim().min(1).max(80), url: z.url() }).safeParse({ name: form.get("name"), url: form.get("url") });
   if (!p.success) return { error: "Give the feed a name and a full URL." };
   const supabase = await createClient();
-  const { error } = await supabase.from("feeds").insert({ name: p.data.name, url: p.data.url });
+  // A job-board API URL (Remotive, RemoteOK, Himalayas, Jobicy, Working Nomads) is read as JSON; anything else as RSS/Atom.
+  const { error } = await supabase.from("feeds").insert({ name: p.data.name, url: p.data.url, kind: boardKindFromUrl(p.data.url) ?? "rss" });
   if (error) return { error: error.code === "23505" ? "That feed is already on the list." : error.message };
   revalidatePath("/sources");
   return { ok: true, message: "Feed added. It's fetched on the next sync." };

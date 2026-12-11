@@ -34,6 +34,9 @@ export const SECTORS = [
   ["fintech", "Fintech"],
   ["trading_platform", "Trading platforms"],
   ["infra", "Infrastructure"],
+  ["crypto_data", "Crypto data & media"],
+  ["tech", "Tech / SaaS"],
+  ["ai", "AI"],
   ["other", "Other"],
 ] as const;
 

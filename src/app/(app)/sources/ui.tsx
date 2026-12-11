@@ -14,15 +14,16 @@ export type CompanyRowData = {
   ats_type: string; board_token: string | null; resolve_status: string; active: boolean;
   last_fetched_at: string | null; last_fetch_count: number | null; last_error: string | null;
 };
-export type FeedRowData = { id: string; name: string; url: string; active: boolean; last_fetched_at: string | null; last_error: string | null };
+export type FeedRowData = { id: string; name: string; url: string; kind: string; active: boolean; last_fetched_at: string | null; last_error: string | null };
 
 const small = "h-8 rounded-lg border border-border bg-surface px-2.5 text-[13px] outline-none focus:border-border-strong";
-const ATS = ["greenhouse", "lever", "ashby", "workable", "other", "none", "unknown"];
+const ATS = ["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "other", "none", "unknown"];
 
 function boardUrl(ats: string, token: string) {
   if (ats === "greenhouse") return `https://job-boards.greenhouse.io/${token}`;
   if (ats === "lever") return `https://jobs.lever.co/${token}`;
   if (ats === "ashby") return `https://jobs.ashbyhq.com/${token}`;
+  if (ats === "smartrecruiters") return `https://jobs.smartrecruiters.com/${token}`;
   return null;
 }
 
@@ -148,7 +149,7 @@ export function AddFeedForm() {
   return (
     <form action={action} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
       <input name="name" required placeholder="Name" className={cx(inputCls, "h-8 w-48 py-0")} />
-      <input name="url" required type="url" placeholder="https://… feed URL" className={cx(inputCls, "h-8 flex-1 py-0")} />
+      <input name="url" required type="url" placeholder="https://… RSS feed or job-board API URL" className={cx(inputCls, "h-8 flex-1 py-0")} />
       <Button type="submit" disabled={pending}>Add feed</Button>
       {(state?.message || state?.error) && <p className={cx("w-full px-1 text-[13px]", state.error ? "text-rose-600" : "text-muted")}>{state.error ?? state.message}</p>}
     </form>
@@ -160,7 +161,7 @@ export function FeedRow({ f }: { f: FeedRowData }) {
   return (
     <div className={cx("flex items-center gap-4 px-4 py-3 text-[13px]", pending && "opacity-60")}>
       <div className="min-w-0 flex-1">
-        <p className="font-medium">{f.name}</p>
+        <p className="font-medium">{f.name} {!f.active && <span className="font-normal text-faint">· paused</span>}</p>
         <p className="truncate text-xs text-faint">{f.url}</p>
       </div>
       <span className="text-muted">

@@ -26,8 +26,10 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
    - `supabase/migrations/20261210000004_contacts.sql`
    - `supabase/migrations/20261210000005_tailor.sql`
    - `supabase/migrations/20261210000006_autopilot.sql`
+   - `supabase/migrations/20261211000007_more_sources_salary.sql`
    - `supabase/seed.sql`
-   - `supabase/seed_companies.sql` (62 target companies, 31 with a resolved Greenhouse/Lever/Ashby board)
+   - `supabase/seed_companies.sql` (310 target companies, crypto and web2; 186 with a resolved
+     Greenhouse/Lever/Ashby/SmartRecruiters board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
 2. **Google sign-in.** Authentication → Providers → Google: add a Google OAuth client ID/secret.
    Authentication → URL configuration: set Site URL to the Vercel URL and add
@@ -40,19 +42,29 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 
 ## Sources
 
-- **Daily cron** `GET /api/cron/sources` at 05:00 UTC (`vercel.json`): resolves newly added companies, fetches every
-  Greenhouse/Lever/Ashby board and RSS/Atom feed, classifies each role, and upserts it. Also runs from Discover → Sync now.
+- **Daily cron** `GET /api/cron/sources` at 05:00 UTC (`vercel.json`): fetches every job board feed, resolves newly
+  added companies, then fetches company boards (Greenhouse, Lever, Ashby, SmartRecruiters), stalest first, within a
+  ~4-minute budget. Anything left over is picked up by `GET /api/cron/sources-catchup` at 05:20 (sources fetched in the
+  last 12 hours are skipped). Also runs from Discover → Sync now.
+- **Job boards** (Sources → Feeds): Himalayas, Jobicy, Remotive, RemoteOK, Working Nomads (JSON APIs), plus RSS/Atom
+  feeds such as We Work Remotely and Cryptocurrency Jobs. Paste a board's URL to add a feed; the kind is detected from
+  the URL. Boards only list recent roles, so a feed role is closed after 21 days unseen; company-board roles close as
+  soon as they disappear. Remotive and RemoteOK roles link back and are labelled "via <board>", as their terms require.
 - **Dedupe** (`upsert_jobs` in Postgres): a role is the same if its source ID, its URL (ignoring query string), or its
   company + title + location match. Roles that disappear from a board are marked closed; removed roles stay removed.
 - **Location classification** (`src/lib/sources/classify.ts`): Remote worldwide, Remote EU, Remote restricted, Hybrid/onsite,
   from the ATS location and remote flag plus a scan of the description ("must be based in", "US only",
   "authorized to work in", timezone overlap). The reason is stored and shown on the card.
+- **Salary** (`src/lib/sources/salary.ts`): taken from the ATS compensation fields where present, else parsed from the
+  pay text or description (a currency and a pay word such as "salary" or "compensation" are required). It is converted
+  to yearly EUR with fixed approximate rates, so treat it as a guide. Implausible values are dropped. Discover filters by
+  minimum yearly salary, optionally hiding roles with no salary listed, and can sort by salary.
 - **Target companies** are edited on the Sources page. Adding one resolves its board automatically from the careers URL
   or by probing likely board names. No LinkedIn scraping.
 
 ## Scoring
 
-- **Daily cron** `GET /api/cron/score` at 05:30 UTC, after the sources sync: scores every open role that has no score yet,
+- **Daily cron** `GET /api/cron/score` at 05:40 UTC, after the sources sync: scores every open role that has no score yet,
   newest first, within a 4-minute budget (the next run picks up the rest). Discover → *Rank this page* scores the visible roles.
 - **Rules first, no model call:** hybrid/onsite roles and engineering roles are Weak straight away.
 - **Claude** (`claude-opus-5-5`, low effort, structured JSON output) returns score 0–100, tier, a one-line reason, gaps and
@@ -144,7 +156,7 @@ A role needs posting text or research first; for roles added by name, run *Resea
 
 ## Autopilot
 
-Off by default; switch it on in the sidebar. While it's on, `GET /api/cron/autopilot` runs daily at 05:50 UTC:
+Off by default; switch it on in the sidebar. While it's on, `GET /api/cron/autopilot` runs daily at 05:55 UTC:
 
 1. **Scan** sources, unless the 05:00 scan already finished in the last 20 hours.
 2. **Score** roles that have no score yet (same rules, caps and cache as Scoring).

@@ -14,7 +14,7 @@ export default async function SourcesPage() {
     supabase.from("job_runs").select("status, started_at, finished_at, stats, error").eq("kind", "sources").order("started_at", { ascending: false }).limit(1),
   ]);
   const list = (companies.data ?? []) as CompanyRowData[];
-  const withBoard = list.filter((c) => c.board_token && ["greenhouse", "lever", "ashby"].includes(c.ats_type)).length;
+  const withBoard = list.filter((c) => c.board_token && ["greenhouse", "lever", "ashby", "smartrecruiters"].includes(c.ats_type)).length;
   const last = runs.data?.[0];
 
   return (
@@ -43,6 +43,7 @@ export default async function SourcesPage() {
                 {last.stats && typeof last.stats === "object" && "fetched" in last.stats && (
                   <span className="block text-muted">
                     {String((last.stats as Record<string, unknown>).fetched)} roles checked, {String((last.stats as Record<string, unknown>).new)} new
+                    {Number((last.stats as Record<string, unknown>).deferred) > 0 && `, ${String((last.stats as Record<string, unknown>).deferred)} sources left for the next run`}
                   </span>
                 )}
               </>
@@ -74,7 +75,7 @@ export default async function SourcesPage() {
       </div>
 
       <h2 className="mt-12 mb-1 font-serif text-[28px]">Job-board feeds</h2>
-      <p className="mb-3 text-[13px] text-muted">RSS or Atom feeds from crypto job boards. LinkedIn is never scraped.</p>
+      <p className="mb-3 text-[13px] text-muted">Crypto and remote job boards: RSS/Atom feeds, plus the Remotive, RemoteOK, Himalayas, Jobicy and Working Nomads APIs (paste an API URL and it is detected). They list recent roles only, so a role is closed after 21 days unseen. LinkedIn is never scraped.</p>
       <AddFeedForm />
       <div className="mt-4 divide-y divide-border rounded-xl border border-border bg-surface">
         {(feeds.data as FeedRowData[] | null)?.map((f) => <FeedRow key={f.id} f={f} />)}

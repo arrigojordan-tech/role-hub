@@ -1,6 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import type { RawJob } from "./types";
-import { htmlToText } from "./text";
+import { decodeEntities, htmlToText } from "./text";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@", textNodeName: "#text", removeNSPrefix: true });
 
@@ -21,6 +21,9 @@ export function splitTitle(title: string): { role: string; company: string | nul
     /^(.+?)\s+is hiring(?: an?)?:?\s+(.+)$/i, // "Kraken is hiring a Head of Growth" (company first)
     /^(.+?)\s+[|–—]\s+(.+)$/, // "Kraken | Head of Growth" or "Head of Growth — Kraken"
   ];
+  // We Work Remotely: "Company: Role".
+  const colon = title.match(/^([^:]{2,60}):\s+(.+)$/);
+  if (colon && !/\b(manager|lead|head|director|engineer|developer)\b/i.test(colon[1])) return { role: colon[2].trim(), company: colon[1].trim() };
   let m = title.match(patterns[0]);
   if (m) return { role: m[1].trim(), company: m[2].trim() };
   m = title.match(patterns[1]);
@@ -42,7 +45,9 @@ export function parseFeed(xml: string, feedName: string): RawJob[] {
   const items = arr((rss?.item ?? atom?.entry) as Node | Node[] | undefined);
 
   return items.flatMap((it): RawJob[] => {
-    const rawTitle = text(it.title);
+    // Some feeds escape titles twice ("&amp;amp;").
+    const t0 = text(it.title);
+    const rawTitle = t0 ? decodeEntities(decodeEntities(t0)) : null;
     if (!rawTitle) return [];
     const link = text(it.link) ?? arr(it.link as Node[]).map((l) => text(l)).find(Boolean) ?? null;
     const id = text(it.guid) ?? text(it.id) ?? link ?? rawTitle;

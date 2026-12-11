@@ -14,8 +14,10 @@ export type DiscoverParams = {
   hub?: string; // "show" to include roles already in the hub
   removed?: string; // "1" lists removed roles
   tier?: string;
+  pay?: string; // minimum yearly EUR, e.g. "80000"
+  nopay?: string; // "hide" hides roles with no salary listed (only with pay)
   q?: string;
-  sort?: string; // "new" | "score"
+  sort?: string; // "new" | "score" | "pay"
   page?: string;
 };
 
@@ -43,10 +45,17 @@ export type DiscoverJob = {
   in_hub: boolean;
   removed_at: string | null;
   removed_reason: string | null;
+  feed_name: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  salary_currency: string | null;
+  salary_period: string | null;
+  salary_min_eur: number | null;
+  salary_max_eur: number | null;
 };
 
 const COLS =
-  "id, title, company_name, url, source, location_type, location_raw, location_reason, function, seniority, company_type, posted_at, first_seen_at, tags, score, tier, score_reason, cap_reason, gaps, red_flags, in_hub, removed_at, removed_reason";
+  "id, title, company_name, url, source, location_type, location_raw, location_reason, function, seniority, company_type, posted_at, first_seen_at, tags, score, tier, score_reason, cap_reason, gaps, red_flags, in_hub, removed_at, removed_reason, feed_name, salary_min, salary_max, salary_currency, salary_period, salary_min_eur, salary_max_eur";
 
 export async function getDiscover(p: DiscoverParams) {
   const supabase = await createClient();
@@ -72,7 +81,12 @@ export async function getDiscover(p: DiscoverParams) {
       return q ? r.or(`title.ilike.*${q}*,company_name.ilike.*${q}*`) : r;
     }
     let x = query.is("closed_at", null).is("removed_at", null);
-    if (p.source) x = x.eq("source", p.source);
+    if (p.source === "boards") x = x.in("source", ["rss", "board"]);
+    else if (p.source) x = x.eq("source", p.source);
+    // Salary: the role's range reaches the minimum. Roles with no salary listed stay unless hidden.
+    const pay = Number(p.pay) || 0;
+    if (pay > 0) x = p.nopay === "hide" ? x.gte("salary_max_eur", pay) : x.or(`salary_max_eur.gte.${pay},salary_max_eur.is.null`);
+    else if (p.nopay === "hide") x = x.not("salary_max_eur", "is", null);
     if (!p.fn || p.fn === "target") {
       if (s.target_functions.length) x = x.in("function", s.target_functions);
     } else if (p.fn !== "all") x = x.eq("function", p.fn);
@@ -94,7 +108,9 @@ export async function getDiscover(p: DiscoverParams) {
   const listing = p.removed === "1";
   let list = apply(supabase.from("discover_jobs").select(COLS, { count: "exact" }) as Q, { removed: listing });
   list =
-    p.sort === "score"
+    p.sort === "pay"
+      ? list.order("salary_max_eur", { ascending: false, nullsFirst: false }).order("posted_at", { ascending: false, nullsFirst: false })
+      : p.sort === "score"
       ? list.order("score", { ascending: false, nullsFirst: false }).order("posted_at", { ascending: false, nullsFirst: false })
       : listing
         ? list.order("removed_at", { ascending: false })

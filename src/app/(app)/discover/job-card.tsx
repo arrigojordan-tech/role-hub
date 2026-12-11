@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { ArrowUpRight, Check, Plus, RotateCcw, X } from "lucide-react";
 import { Button, Card, Pill, cx } from "@/components/ui";
 import { RelativeTime } from "@/components/relative-time";
+import { formatSalary } from "@/lib/sources/salary";
 import { LOCATION_TYPES, label } from "@/lib/labels";
 import type { DiscoverJob } from "@/lib/data/discover";
 import { addToApply, removeJob, restoreJob } from "./actions";
@@ -38,6 +39,7 @@ export function JobCard({ job }: { job: DiscoverJob }) {
       }
     });
 
+  const pay = formatSalary({ min_eur: job.salary_min_eur, max_eur: job.salary_max_eur, currency: job.salary_currency });
   const reasonLine = job.score !== null ? (job.cap_reason ?? job.score_reason) : job.location_reason;
   const flags = job.red_flags ?? [];
   const gaps = job.gaps ?? [];
@@ -54,13 +56,18 @@ export function JobCard({ job }: { job: DiscoverJob }) {
             <span className="text-faint">·</span>
             <span>{job.posted_at ? <>Posted <RelativeTime iso={job.posted_at} /></> : <>Seen <RelativeTime iso={job.first_seen_at} /></>}</span>
             <span className="text-faint">·</span>
-            <span className="capitalize">{job.source === "rss" ? "Job board" : job.source}</span>
+            <span className={job.feed_name ? undefined : "capitalize"}>{job.feed_name ? `via ${job.feed_name.replace(/:.*$/, "")}` : job.source === "smartrecruiters" ? "SmartRecruiters" : job.source}</span>
           </p>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <Pill tone={LOC_TONE[job.location_type] ?? "neutral"} title={job.location_raw ?? undefined}>
               {label(LOCATION_TYPES, job.location_type)}
             </Pill>
-            {job.tags.map((t) => <Pill key={t}>{t}</Pill>)}
+            {pay && (
+              <Pill tone="green" title={job.salary_min ? `${job.salary_currency} ${job.salary_min.toLocaleString()}${job.salary_max && job.salary_max !== job.salary_min ? `–${job.salary_max.toLocaleString()}` : ""} per ${job.salary_period}` : undefined}>
+                {pay}
+              </Pill>
+            )}
+            {job.tags.filter((t) => !pay || !/[$€£]|\d{2,}k|\d{3},\d{3}/i.test(t)).map((t) => <Pill key={t}>{t}</Pill>)}
           </div>
           {reasonLine && (
             <p className={cx("mt-2.5 line-clamp-1 text-[13px]", job.cap_reason ? "text-amber-700 dark:text-amber-400" : "text-muted")} title={reasonLine}>
