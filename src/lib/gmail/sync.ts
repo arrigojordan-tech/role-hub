@@ -1,15 +1,18 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { connect, getThread, GmailNotConnected, listMessageIds, type GmailConn } from "./api";
-import { bodyText, header, parseAddresses, stripQuoted, type GmailMessage } from "./mime";
+import { connect, getMessage, getThread, GmailNotConnected, listMessageIds, type GmailConn } from "./api";
+import { LINKEDIN_ALERT_SENDERS, parseLinkedInAlert } from "./linkedin-alerts";
+import { ingestFeedJobs } from "@/lib/sources/sync";
+import { bodyParts, bodyText, header, parseAddresses, stripQuoted, type GmailMessage } from "./mime";
 import { buildQuery, isHumanSender, matchThread, type MatchIndex, type ThreadMsg } from "./match";
 
 const FIRST_SYNC_DAYS = 45;
 const MAX_MESSAGES = 300;
 const MAX_THREADS = 60;
 const CONCURRENCY = 4;
+const MAX_ALERT_EMAILS = 40;
 
-export type GmailSyncStats = { scanned: number; threads: number; matched: number; new_messages: number; replies: number; skipped: number; errors: string[] };
+export type GmailSyncStats = { scanned: number; threads: number; matched: number; new_messages: number; replies: number; skipped: number; errors: string[]; alert_emails?: number; alert_roles?: number; alert_new?: number };
 
 type Parsed = ThreadMsg & {
   id: string;
@@ -196,6 +199,12 @@ export async function runGmailSync(db: SupabaseClient, trigger: "cron" | "manual
       }
     });
 
+    try {
+      await syncLinkedInAlerts(db, conn, last, stats);
+    } catch (e) {
+      stats.errors.push(`LinkedIn job alerts: ${(e as Error).message}`.slice(0, 300));
+    }
+
     await db.from("settings").update({ gmail_last_synced_at: startedAt }).eq("id", 1);
     await db.from("job_runs").update({ status: stats.errors.length ? "partial" : "ok", finished_at: new Date().toISOString(), stats }).eq("id", run?.id);
     return stats;
@@ -203,6 +212,27 @@ export async function runGmailSync(db: SupabaseClient, trigger: "cron" | "manual
     await db.from("job_runs").update({ status: "error", finished_at: new Date().toISOString(), error: (e as Error).message, stats }).eq("id", run?.id);
     throw e;
   }
+}
+
+/** LinkedIn job-alert emails in your inbox become roles under the "LinkedIn job alerts" feed (scored like any other). */
+async function syncLinkedInAlerts(db: SupabaseClient, conn: GmailConn, sinceMs: number, stats: GmailSyncStats) {
+  const { data: feed } = await db.from("feeds").select("id, active").eq("kind", "email_alert").eq("url", "gmail:linkedin-job-alerts").maybeSingle();
+  if (!feed?.active) return;
+  const q = `from:(${LINKEDIN_ALERT_SENDERS.join(" OR ")}) after:${Math.floor(sinceMs / 1000)}`;
+  const ids = await listMessageIds(conn, q, MAX_ALERT_EMAILS);
+  stats.alert_emails = ids.length;
+  stats.alert_roles = 0;
+  stats.alert_new = 0;
+  const raw = [];
+  for (const { id } of ids) {
+    const m = await getMessage(conn, id);
+    raw.push(...parseLinkedInAlert(bodyParts(m), new Date(Number(m.internalDate ?? Date.now())).toISOString()));
+  }
+  // The same role often appears in several alerts: keep the earliest sighting.
+  const unique = [...new Map(raw.sort((a, b) => (a.posted_at ?? "").localeCompare(b.posted_at ?? "")).reverse().map((j) => [j.source_job_id, j])).values()];
+  const r = await ingestFeedJobs(db, feed.id, unique);
+  stats.alert_roles = unique.length;
+  stats.alert_new = r.inserted;
 }
 
 /** New messages move the application's contact clock; a human reply to an applied role moves it to Replied. */

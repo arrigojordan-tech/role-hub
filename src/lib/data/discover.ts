@@ -81,7 +81,7 @@ export async function getDiscover(p: DiscoverParams) {
       return q ? r.or(`title.ilike.*${q}*,company_name.ilike.*${q}*`) : r;
     }
     let x = query.is("closed_at", null).is("removed_at", null);
-    if (p.source === "boards") x = x.in("source", ["rss", "board"]);
+    if (p.source === "boards") x = x.in("source", ["rss", "board", "email_alert"]);
     else if (p.source) x = x.eq("source", p.source);
     // Salary: the role's range reaches the minimum. Roles with no salary listed stay unless hidden.
     const pay = Number(p.pay) || 0;

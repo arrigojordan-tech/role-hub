@@ -27,8 +27,9 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
    - `supabase/migrations/20261210000005_tailor.sql`
    - `supabase/migrations/20261210000006_autopilot.sql`
    - `supabase/migrations/20261211000007_more_sources_salary.sql`
+   - `supabase/migrations/20261213000008_email_alerts.sql`
    - `supabase/seed.sql`
-   - `supabase/seed_companies.sql` (310 target companies, crypto and web2; 186 with a resolved
+   - `supabase/seed_companies.sql` (456 target companies, crypto and web2; 216 with a resolved
      Greenhouse/Lever/Ashby/SmartRecruiters board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
 2. **Google sign-in.** Authentication → Providers → Google: add a Google OAuth client ID/secret.
@@ -55,6 +56,10 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
 - **Location classification** (`src/lib/sources/classify.ts`): Remote worldwide, Remote EU, Remote restricted, Hybrid/onsite,
   from the ATS location and remote flag plus a scan of the description ("must be based in", "US only",
   "authorized to work in", timezone overlap). The reason is stored and shown on the card.
+- **LinkedIn job alerts** (`src/lib/gmail/linkedin-alerts.ts`): Role Hub never fetches linkedin.com. Set up job alerts
+  on LinkedIn; each Gmail sync reads the alert emails in your inbox (from LinkedIn's job-alert senders), and their roles
+  are saved under the "LinkedIn job alerts" feed and scored like any other. They have only title, company and location,
+  so scores lean on those; open the role on LinkedIn for the full description. Pause the feed on Sources to stop it.
 - **Salary** (`src/lib/sources/salary.ts`): taken from the ATS compensation fields where present, else parsed from the
   pay text or description (a currency and a pay word such as "salary" or "compensation" are required). It is converted
   to yearly EUR with fixed approximate rates, so treat it as a guide. Implausible values are dropped. Discover filters by

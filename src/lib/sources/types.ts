@@ -6,7 +6,7 @@ export type BoardKind = "remotive" | "remoteok" | "himalayas" | "jobicy" | "work
 
 /** A role as fetched from a source, before classification. */
 export type RawJob = {
-  source: AtsType | "rss" | "board";
+  source: AtsType | "rss" | "board" | "email_alert";
   source_job_id: string;
   company_name: string;
   title: string;

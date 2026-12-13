@@ -34,6 +34,13 @@ function findPart(p: GmailPart | undefined, type: string): GmailPart | null {
   return null;
 }
 
+/** Raw text/plain and text/html parts, for parsers that need the links (job-alert emails). */
+export function bodyParts(m: GmailMessage): { plain: string | null; html: string | null } {
+  const plain = findPart(m.payload, "text/plain")?.body?.data;
+  const html = findPart(m.payload, "text/html")?.body?.data;
+  return { plain: plain ? b64(plain) : null, html: html ? b64(html) : null };
+}
+
 /** Plain text body: text/plain if present, else text/html converted to text. Quoted history is kept. */
 export function bodyText(m: GmailMessage): string {
   const plain = findPart(m.payload, "text/plain");

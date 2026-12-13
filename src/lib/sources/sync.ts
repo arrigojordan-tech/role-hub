@@ -111,6 +111,14 @@ async function upsert(db: SupabaseClient, jobs: Job[], source: string, ids: { co
   return totals;
 }
 
+/** Save roles that arrive outside the scan (job-alert emails) under their feed; they close after FEED_CLOSE_DAYS unseen. */
+export async function ingestFeedJobs(db: SupabaseClient, feedId: string, raw: RawJob[]) {
+  const jobs = raw.map((r) => classify(r, { company_id: null, feed_id: feedId, sector: null }));
+  const r = jobs.length ? await upsert(db, jobs, raw[0].source, { feed_id: feedId }) : { inserted: 0, updated: 0, closed: 0, new_ids: [] };
+  await db.from("feeds").update({ last_fetched_at: new Date().toISOString(), last_error: null }).eq("id", feedId);
+  return r;
+}
+
 async function pool<T>(items: T[], fn: (t: T) => Promise<void>) {
   const queue = [...items];
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
@@ -175,7 +183,8 @@ export async function runSourcesSync(
         .select("id, name, website, careers_url, sector, ats_type, board_token, resolve_status, last_fetched_at")
         .eq("active", true)
         .order("last_fetched_at", { ascending: true, nullsFirst: true }),
-      db.from("feeds").select("id, name, url, kind, last_fetched_at").eq("active", true),
+      // Email-alert feeds are filled by the Gmail sync, not fetched here.
+      db.from("feeds").select("id, name, url, kind, last_fetched_at").eq("active", true).neq("kind", "email_alert"),
     ]);
     if (error) throw error;
 

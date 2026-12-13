@@ -162,7 +162,7 @@ export function FeedRow({ f }: { f: FeedRowData }) {
     <div className={cx("flex items-center gap-4 px-4 py-3 text-[13px]", pending && "opacity-60")}>
       <div className="min-w-0 flex-1">
         <p className="font-medium">{f.name} {!f.active && <span className="font-normal text-faint">· paused</span>}</p>
-        <p className="truncate text-xs text-faint">{f.url}</p>
+        <p className="truncate text-xs text-faint">{f.kind === "email_alert" ? "Read from your LinkedIn job-alert emails during each Gmail sync" : f.url}</p>
       </div>
       <span className="text-muted">
         {f.last_error ? <span className="text-rose-600" title={f.last_error}>Error</span> : f.last_fetched_at ? <RelativeTime iso={f.last_fetched_at} /> : "Not fetched yet"}
