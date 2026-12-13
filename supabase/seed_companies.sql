@@ -353,7 +353,7 @@ insert into public.target_companies (name, website, careers_url, sector, ats_typ
   ('TradingView', 'https://tradingview.com', null, 'trading_platform', 'unknown', null, 'not_found', null),
   ('CoinStats', 'https://coinstats.app', null, 'crypto_data', 'smartrecruiters', 'coinstats', 'resolved', now()),
   ('Token Terminal', 'https://tokenterminal.com', null, 'crypto_data', 'unknown', null, 'not_found', null),
-  ('Artemis', 'https://artemis.xyz', null, 'crypto_data', 'ashby', 'artemis', 'resolved', now()),
+  ('Artemis', 'https://artemis.xyz', null, 'crypto_data', 'unknown', null, 'not_found', null),
   ('Blockworks', 'https://blockworks.co', null, 'crypto_data', 'ashby', 'blockworks', 'resolved', now()),
   ('Decrypt', 'https://decrypt.co', null, 'crypto_data', 'unknown', null, 'not_found', null),
   ('Cointelegraph', 'https://cointelegraph.com', null, 'crypto_data', 'unknown', null, 'not_found', null),

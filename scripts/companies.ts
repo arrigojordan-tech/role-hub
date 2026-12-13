@@ -370,7 +370,7 @@ export const COMPANIES: { name: string; website: string; sector: string; board?:
   { name: "TradingView", website: "tradingview.com", sector: "trading_platform" },
   { name: "CoinStats", website: "coinstats.app", sector: "crypto_data" },
   { name: "Token Terminal", website: "tokenterminal.com", sector: "crypto_data" },
-  { name: "Artemis", website: "artemis.xyz", sector: "crypto_data" },
+  { name: "Artemis", website: "artemis.xyz", sector: "crypto_data", reject: ["ashby:artemis"] },
   { name: "Blockworks", website: "blockworks.co", sector: "crypto_data" },
   { name: "Decrypt", website: "decrypt.co", sector: "crypto_data" },
   { name: "Cointelegraph", website: "cointelegraph.com", sector: "crypto_data" },
