@@ -11,7 +11,8 @@ import type { AtsType, BoardKind, Job, RawJob } from "./types";
 const CONCURRENCY = 8;
 /** Boards only list recent roles, so a role missing from today's list isn't closed until it's been unseen this long. */
 const FEED_CLOSE_DAYS = 21;
-const BATCH = 100;
+// Small batches keep each upsert_jobs call under the database statement timeout on large boards.
+const BATCH = 25;
 
 type Company = {
   id: string;
