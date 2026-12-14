@@ -29,8 +29,9 @@ Next.js 16 (App Router) · Supabase (Postgres + Google auth) · Vercel cron · C
    - `supabase/migrations/20261211000007_more_sources_salary.sql`
    - `supabase/migrations/20261213000008_email_alerts.sql`
    - `supabase/migrations/20261214000009_web2_feeds.sql`
+   - `supabase/migrations/20261214000010_fintech_feeds.sql`
    - `supabase/seed.sql`
-   - `supabase/seed_companies.sql` (636 target companies, crypto and web2; 306 with a resolved
+   - `supabase/seed_companies.sql` (735 target companies, crypto, fintech and web2; 350 with a resolved
      Greenhouse/Lever/Ashby/SmartRecruiters board)
    - `insert into public.allowed_users (email) values ('<your google email, lowercase>');`
 2. **Google sign-in.** Authentication → Providers → Google: add a Google OAuth client ID/secret.
