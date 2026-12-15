@@ -190,7 +190,8 @@ export async function runSourcesSync(
     if (error) throw error;
 
     // Feeds first: few requests, many remote roles.
-    await pool(((feeds ?? []) as (Feed & { last_fetched_at: string | null })[]).filter((f) => isStale(f.last_fetched_at)), async (f) => {
+    const staleFeeds = ((feeds ?? []) as (Feed & { last_fetched_at: string | null })[]).filter((f) => isStale(f.last_fetched_at));
+    const syncFeed = async (f: Feed) => {
       if (!inTime()) return void stats.deferred++;
       try {
         const board = BOARD_KINDS.includes(f.kind as BoardKind);
@@ -208,7 +209,12 @@ export async function runSourcesSync(
         stats.errors.push({ source: f.name, error: (e as Error).message });
         await db.from("feeds").update({ last_error: (e as Error).message, last_fetched_at: new Date().toISOString() }).eq("id", f.id);
       }
-    });
+    };
+    // Himalayas rate-limits bursts: its feeds run one at a time in the background while everything else proceeds.
+    const himalayasDone = (async () => {
+      for (const f of staleFeeds.filter((x) => x.kind === "himalayas")) await syncFeed(f);
+    })();
+    await pool(staleFeeds.filter((f) => f.kind !== "himalayas"), syncFeed);
 
     // Newly added companies get their board resolved first.
     const pending = (companies ?? []).filter((c) => c.resolve_status === "pending" && !c.board_token);
@@ -241,6 +247,7 @@ export async function runSourcesSync(
       }
     });
 
+    await himalayasDone;
     await db.from("settings").update({ last_synced_at: new Date().toISOString() }).eq("id", 1);
     const status = stats.errors.length === 0 ? "ok" : stats.companies + stats.feeds > 0 ? "partial" : "error";
     const { new_ids, ...summary } = stats;

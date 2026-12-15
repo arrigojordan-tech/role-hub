@@ -7,10 +7,20 @@ import { periodFrom } from "./salary";
 
 const UA = "RoleHub/1.0 (private job search)";
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** GET JSON; on 429 (rate limited) waits and retries twice before giving up. */
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(25_000), cache: "no-store" });
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  return (await res.json()) as T;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" }, signal: AbortSignal.timeout(25_000), cache: "no-store" });
+    if (res.status === 429 && attempt < 2) {
+      const retryAfter = Number(res.headers.get("retry-after"));
+      await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 20) * 1000 : 5_000 * (attempt + 1));
+      continue;
+    }
+    if (!res.ok) throw new Error(`${res.status} ${url}`);
+    return (await res.json()) as T;
+  }
 }
 
 const iso = (v: string | number | null | undefined) => {
@@ -88,6 +98,7 @@ const HIMALAYAS_PAGES = 3;
 async function himalayas(url: string): Promise<RawJob[]> {
   const out: RawJob[] = [];
   for (let page = 1; page <= HIMALAYAS_PAGES; page++) {
+    if (page > 1) await sleep(1_000); // Himalayas rate-limits bursts.
     const d = await getJson<Himalayas>(`${url}${url.includes("?") ? "&" : "?"}page=${page}`);
     for (const j of d.jobs) {
       out.push(
